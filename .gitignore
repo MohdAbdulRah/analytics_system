@@ -1,0 +1,4 @@
+.env
+ingestion/node_modules
+
+processor/node_modules

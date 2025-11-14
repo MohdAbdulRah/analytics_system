@@ -1,0 +1,47 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --save 60 1 --loglevel warning
+
+  mongodb:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_DATABASE=analytics
+    volumes:
+      - mongodb_data:/data/db
+
+  ingestion:
+    build: ./ingestion
+    ports:
+      - "3001:3001"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - MONGODB_URI=mongodb://mongodb:27017/analytics
+    depends_on:
+      - redis
+      - mongodb
+
+  processor:
+    build: ./processor
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - MONGODB_URI=mongodb://mongodb:27017/analytics
+    depends_on:
+      - redis
+      - mongodb
+
+  reporting:
+    build: ./reporting
+    ports:
+      - "3002:3002"
+    environment:
+      - MONGODB_URI=mongodb://mongodb:27017/analytics
+    depends_on:
+      - mongodb
+
+volumes:
+  mongodb_data:
